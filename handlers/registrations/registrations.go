@@ -1,6 +1,9 @@
 package registrations
 
 import (
+	"context"
+
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -39,11 +42,16 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	user := models.User{Name: form.Name, Email: form.Email, Password: &hashed}
-	if err := model.Create(r, &user); err != nil {
-		return web.Fail(err)
-	}
+	var token string
+	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := model.Create(ctx, &user); err != nil {
+			return err
+		}
 
-	token, err := actions.IssueToken(r, &user, form.DeviceName)
+		token, err = actions.IssueToken(ctx, &user, form.DeviceName)
+
+		return err
+	})
 	if err != nil {
 		return web.Fail(err)
 	}

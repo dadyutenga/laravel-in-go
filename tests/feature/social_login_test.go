@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
+	"app/models"
 	"app/tests"
 )
 
@@ -88,6 +89,25 @@ func TestCancelledSocialLoginsReturnToTheClient(t *testing.T) {
 
 	client.FakeSocialDenied(social.GitHub).Get("/auth/github/callback").
 		AssertRedirect("http://frontend.test/login?error=social_login_denied")
+}
+
+func TestSocialLoginMatchesExistingAccountsCaseInsensitively(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User, func(u *models.User) {
+		u.Email = "taylor@example.com"
+	})
+	google := client.FakeSocial(social.Google, &social.Profile{
+		ID:            "google-123",
+		Email:         "Taylor@Example.com",
+		EmailVerified: true,
+	})
+
+	code := socialLoginCode(t, google.Get("/auth/google/callback"))
+
+	client.PostJSON("/api/login/social", map[string]any{"code": code, "device_name": "iPhone"}).
+		AssertCreated().
+		AssertJSONPath("user.id", user.ID)
+	client.AssertDatabaseCount("users", 1)
 }
 
 func socialLoginCode(t *testing.T, res *webtest.Response) string {

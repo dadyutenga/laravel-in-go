@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/auth/social"
@@ -77,7 +78,7 @@ func FindOrCreateSocialUser(ctx context.Context, profile *social.Profile) (*mode
 		return nil, err
 	}
 
-	email := profile.VerifiedEmail()
+	email := strings.ToLower(profile.VerifiedEmail())
 	if email == "" {
 		return nil, nil
 	}

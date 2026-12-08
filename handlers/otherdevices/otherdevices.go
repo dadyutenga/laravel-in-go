@@ -14,8 +14,12 @@ type Confirmation struct {
 	Password string `json:"password"`
 }
 
-func (f *Confirmation) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Password, rule.Required, auth.CurrentPassword))
+func (f *Confirmation) Rules(r *web.Request) (validation.Rules, error) {
+	if models.CurrentUser(r).Password == nil {
+		return validation.For(f), nil
+	}
+
+	return validation.For(f, rule.Field(&f.Password, rule.Required, auth.CurrentPassword)), nil
 }
 
 // Destroy logs the user out on every device except the one making the request.

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/auth/social"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
 	"go.laravel.com/mailtest"
@@ -81,4 +82,15 @@ func TestDeletingAnAccountRequiresThePassword(t *testing.T) {
 		AssertInvalid("password")
 
 	client.AssertModelExists(&user)
+}
+
+func TestSocialUsersCanDeleteTheirAccountWithoutAPassword(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User.State(factories.Social(social.Google, "google-123")))
+	token := issueToken(t, client, &user)
+
+	client.WithToken(token).DeleteJSON("/api/user", nil).AssertNoContent()
+
+	client.AssertModelMissing(&user)
+	client.AssertDatabaseCount("access_tokens", 0)
 }

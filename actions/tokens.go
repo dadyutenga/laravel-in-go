@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"errors"
@@ -95,6 +96,15 @@ func RedeemLoginCode(ctx context.Context, code string) (*models.User, error) {
 	user, err := model.Find[models.User](ctx, id)
 
 	return auth.Found(&user, err)
+}
+
+// TokenMatches reports whether plain hashes to the stored token.
+func TokenMatches(token *models.AccessToken, plain string) bool {
+	if plain == "" {
+		return false
+	}
+
+	return subtle.ConstantTimeCompare([]byte(token.Token), []byte(hashToken(plain))) == 1
 }
 
 func loginCodeKey(code string) string {

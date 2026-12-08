@@ -16,11 +16,15 @@ type PasswordUpdate struct {
 	Password        string `json:"password"`
 }
 
-func (f *PasswordUpdate) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.CurrentPassword, rule.Required, auth.CurrentPassword),
+func (f *PasswordUpdate) Rules(r *web.Request) (validation.Rules, error) {
+	fields := []validation.FieldRules{
 		rule.Field(&f.Password, rule.Required, rule.Min(8), hash.Password, rule.Confirmed),
-	)
+	}
+	if models.CurrentUser(r).Password != nil {
+		fields = append(fields, rule.Field(&f.CurrentPassword, rule.Required, auth.CurrentPassword))
+	}
+
+	return validation.For(f, fields...), nil
 }
 
 func Update(r *web.Request) *web.Response {

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/handlers/devices"
 	"app/handlers/emailverifications"
 	"app/handlers/otherdevices"
 	"app/handlers/passwordresetlinks"
@@ -41,6 +42,8 @@ func API(route *routing.Router, cfg *config.Config) {
 		route.Put("/user", profile.Update)
 		route.Delete("/user", profile.Destroy)
 		route.Put("/user/password", passwords.Update)
+		route.Get("/user/devices", devices.Index)
+		route.Delete("/user/devices/{token}", devices.Destroy)
 		route.Delete("/user/other-devices", otherdevices.Destroy)
 
 		route.Post("/email/verification-notification", verificationnotifications.Store).

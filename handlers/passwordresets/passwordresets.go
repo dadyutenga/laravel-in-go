@@ -2,6 +2,7 @@ package passwordresets
 
 import (
 	"net/http"
+	"strings"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/hash"
@@ -38,7 +39,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	user, err := auth.ValidateResetToken[models.User](r, link.Email, r.PathValue("token"))
+	user, err := auth.ValidateResetToken[models.User](r, strings.ToLower(link.Email), r.PathValue("token"))
 	if err != nil {
 		return web.Fail(err)
 	}
